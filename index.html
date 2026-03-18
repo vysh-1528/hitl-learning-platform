@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HITL Pvt Ltd – Demo Learning Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================
+       CSS VARIABLES & RESET
+    ============================================ */
+    :root {
+      --bg: #0b0f1a;
+      --surface: #111827;
+      --surface2: #1a2235;
+      --border: #1f2d45;
+      --accent: #3b82f6;
+      --accent2: #06b6d4;
+      --accent-glow: rgba(59,130,246,0.15);
+      --red: #ef4444;
+      --green: #22c55e;
+      --yellow: #f59e0b;
+      --text: #e2e8f0;
+      --text-dim: #64748b;
+      --text-muted: #94a3b8;
+      --font-head: 'Syne', sans-serif;
+      --font-body: 'DM Sans', sans-serif;
+      --radius: 12px;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ============================================
+       NOISE TEXTURE OVERLAY
+    ============================================ */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ============================================
+       NAVBAR
+    ============================================ */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(11,15,26,0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .logo-text {
+      font-family: var(--font-head);
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--text);
+      line-height: 1.1;
+    }
+
+    .logo-text span {
+      display: block;
+      font-size: 0.65rem;
+      font-weight: 400;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .btn {
+      font-family: var(--font-body);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 0.5rem 1.1rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { background: var(--surface); color: var(--text); border-color: var(--accent); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: #2563eb; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(59,130,246,0.35); }
+
+    .btn-danger {
+      background: rgba(239,68,68,0.12);
+      color: var(--red);
+      border: 1px solid rgba(239,68,68,0.25);
+    }
+    .btn-danger:hover { background: rgba(239,68,68,0.22); }
+
+    .btn-success {
+      background: var(--green);
+      color: #fff;
+    }
+    .btn-success:hover { background: #16a34a; }
+
+    .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; }
+
+    /* Admin badge */
+    #adminBadge {
+      display: none;
+      font-family: var(--font-head);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    /* ============================================
+       VIEWS (PAGES)
+    ============================================ */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* ============================================
+       HERO SECTION (Public)
+    ============================================ */
+    .hero {
+      position: relative;
+      padding: 3.5rem 1.5rem 2.5rem;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(59,130,246,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent2);
+      background: rgba(6,182,212,0.1);
+      border: 1px solid rgba(6,182,212,0.2);
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-title {
+      font-family: var(--font-head);
+      font-size: clamp(1.8rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--text);
+      margin-bottom: 0.75rem;
+    }
+
+    .hero-title .accent { color: var(--accent); }
+
+    .hero-sub {
+      font-size: 1rem;
+      color: var(--text-muted);
+      max-width: 480px;
+      margin: 0 auto 0.5rem;
+      line-height: 1.6;
+    }
+
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-family: var(--font-head);
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* ============================================
+       SECTION HEADING
+    ============================================ */
+    .section-head {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1.5rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .section-title {
+      font-family: var(--font-head);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-count {
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid rgba(59,130,246,0.25);
+      padding: 2px 10px;
+      border-radius: 20px;
+    }
+
+    /* ============================================
+       VIDEO GRID
+    ============================================ */
+    .video-grid {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 1.5rem 3rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .video-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .video-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 0 1px var(--accent);
+      border-color: var(--accent);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .video-player-wrap {
+      position: relative;
+      background: #000;
+      aspect-ratio: 16/9;
+    }
+
+    .video-player-wrap video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .video-info {
+      padding: 1rem;
+    }
+
+    .video-title {
+      font-family: var(--font-head);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.4rem;
+      line-height: 1.3;
+    }
+
+    .video-meta {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .video-meta-dot {
+      width: 3px;
+      height: 3px;
+      background: var(--text-dim);
+      border-radius: 50%;
+    }
+
+    .admin-actions {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0 1rem 1rem;
+    }
+
+    /* ============================================
+       EMPTY STATE
+    ============================================ */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 4rem 2rem;
+    }
+
+    .empty-icon {
+      font-size: 4rem;
+      margin-bottom: 1rem;
+      opacity: 0.4;
+    }
+
+    .empty-title {
+      font-family: var(--font-head);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .empty-sub {
+      font-size: 0.875rem;
+      color: var(--text-dim);
+    }
+
+    /* ============================================
+       LOADING SPINNER
+    ============================================ */
+    .loading-wrap {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4rem;
+      gap: 1rem;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ============================================
+       LOGIN MODAL
+    ============================================ */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: var(--shadow);
+      animation: scaleIn 0.25s ease;
+    }
+
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .modal-icon {
+      width: 56px;
+      height: 56px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      margin: 0 auto 1rem;
+    }
+
+    .modal-title {
+      font-family: var(--font-head);
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-bottom: 0.25rem;
+    }
+
+    .modal-sub {
+      font-size: 0.85rem;
+      color: var(--text-dim);
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      margin-bottom: 0.5rem;
+    }
+
+    .form-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus { border-color: var(--accent); }
+
+    .form-error {
+      font-size: 0.8rem;
+      color: var(--red);
+      margin-top: 0.75rem;
+      padding: 0.5rem 0.75rem;
+      background: rgba(239,68,68,0.1);
+      border-radius: 6px;
+      display: none;
+    }
+
+    .form-error.show { display: block; }
+
+    /* ============================================
+       ADMIN DASHBOARD
+    ============================================ */
+    .admin-layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .admin-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .admin-title {
+      font-family: var(--font-head);
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+
+    .admin-title span {
+      color: var(--accent);
+    }
+
+    /* Upload Card */
+    .upload-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .upload-card-title {
+      font-family: var(--font-head);
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+
+    .upload-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 1rem;
+      align-items: end;
+    }
+
+    @media (max-width: 640px) {
+      .upload-row { grid-template-columns: 1fr; }
+    }
+
+    .file-input-wrapper {
+      position: relative;
+    }
+
+    .file-input-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 0.65rem 1rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.2s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-input-label:hover { border-color: var(--accent); }
+
+    input[type="file"] { display: none; }
+
+    .upload-progress {
+      display: none;
+      margin-top: 1rem;
+      background: var(--surface2);
+      border-radius: 8px;
+      height: 6px;
+      overflow: hidden;
+    }
+
+    .upload-progress.show { display: block; }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 8px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+
+    .upload-status {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      display: none;
+    }
+
+    .upload-status.show { display: block; }
+
+    /* Admin Video Grid */
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .admin-video-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      animation: fadeUp 0.35s ease both;
+    }
+
+    .admin-video-card .video-player-wrap { aspect-ratio: 16/9; }
+
+    .admin-card-body {
+      padding: 1rem;
+    }
+
+    .admin-card-title {
+      font-family: var(--font-head);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+      line-height: 1.3;
+    }
+
+    .admin-card-meta {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-bottom: 0.875rem;
+    }
+
+    .admin-card-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* Edit Inline */
+    .edit-title-input {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 0.4rem 0.7rem;
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      color: var(--text);
+      outline: none;
+      margin-bottom: 0.5rem;
+    }
+
+    /* ============================================
+       TOAST NOTIFICATIONS
+    ============================================ */
+    #toastContainer {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1.25rem;
+      font-size: 0.875rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--shadow);
+      animation: slideIn 0.3s ease, fadeOut 0.4s ease 2.6s forwards;
+      pointer-events: auto;
+      min-width: 240px;
+      max-width: 360px;
+    }
+
+    .toast.success { border-left: 3px solid var(--green); }
+    .toast.error { border-left: 3px solid var(--red); }
+    .toast.info { border-left: 3px solid var(--accent); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    @keyframes fadeOut {
+      to { opacity: 0; transform: translateX(20px); }
+    }
+
+    /* ============================================
+       FOOTER
+    ============================================ */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* ============================================
+       RESPONSIVE
+    ============================================ */
+    @media (max-width: 768px) {
+      .hero { padding: 2.5rem 1rem 2rem; }
+      .video-grid { grid-template-columns: 1fr; gap: 1rem; }
+      .admin-grid { grid-template-columns: 1fr; }
+      .modal { padding: 1.75rem 1.25rem; }
+      .navbar { padding: 0 1rem; }
+      .logo-text span { display: none; }
+    }
+
+    /* Divider line */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 0 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto 1.5rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================
+     NAVBAR
+============================================ -->
+<nav class="navbar">
+  <a class="nav-logo" href="#" onclick="showPublicView()">
+    <div class="logo-icon">📺</div>
+    <div class="logo-text">
+      HITL Pvt Ltd
+      <span>Demo Learning Platform</span>
+    </div>
+  </a>
+  <div class="nav-actions">
+    <span id="adminBadge">Admin</span>
+    <button id="adminLoginBtn" class="btn btn-ghost" onclick="openLoginModal()">🔐 Admin Login</button>
+    <button id="adminLogoutBtn" class="btn btn-ghost" style="display:none" onclick="logout()">Sign Out</button>
+  </div>
+</nav>
+
+<!-- ============================================
+     PUBLIC VIEW (Default)
+============================================ -->
+<div id="publicView" class="view active">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-eyebrow">🎓 Free Demo Classes</div>
+    <h1 class="hero-title">📺 Available Demo Classes<br><span class="accent">(Watch Only)</span></h1>
+    <p class="hero-sub">Explore our curated demo videos. No login required — just press play and start learning.</p>
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-value" id="heroVideoCount">0</div>
+        <div class="stat-label">Videos</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">Free</div>
+        <div class="stat-label">Access</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">HD</div>
+        <div class="stat-label">Quality</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section heading -->
+  <div class="section-head">
+    <h2 class="section-title">
+      🎬 Demo Classes
+      <span class="section-count" id="publicVideoCount">0 videos</span>
+    </h2>
+  </div>
+
+  <!-- Video Grid -->
+  <div class="video-grid" id="publicVideoGrid">
+    <div class="loading-wrap">
+      <div class="spinner"></div>
+      <span style="color:var(--text-dim);font-size:0.875rem;">Loading videos…</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================
+     ADMIN DASHBOARD VIEW
+============================================ -->
+<div id="adminView" class="view">
+  <div class="admin-layout">
+
+    <!-- Admin Header -->
+    <div class="admin-header">
+      <div>
+        <div class="admin-title">Admin <span>Dashboard</span></div>
+        <div style="font-size:0.8rem;color:var(--text-dim);margin-top:4px;">Manage all demo class videos</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="showPublicView()">← View Public Page</button>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="upload-card">
+      <div class="upload-card-title">⬆️ Upload New Demo Video</div>
+      <div class="upload-row">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Video Title</label>
+          <input type="text" class="form-input" id="uploadTitle" placeholder="e.g. Introduction to Python" />
+        </div>
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Video File</label>
+          <div class="file-input-wrapper">
+            <label class="file-input-label" id="fileLabel">
+              📁 Choose video file…
+              <input type="file" id="videoFile" accept="video/mp4,video/webm,video/ogg,video/avi,video/quicktime"
+                     onchange="handleFileSelect(this)" />
+            </label>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="uploadVideo()">⬆️ Upload</button>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="upload-progress" id="uploadProgress">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+      <div class="upload-status" id="uploadStatus"></div>
+    </div>
+
+    <!-- Admin Video Grid -->
+    <div class="section-head" style="padding:0 0 1.25rem;">
+      <h2 class="section-title">
+        📋 All Videos
+        <span class="section-count" id="adminVideoCount">0 videos</span>
+      </h2>
+    </div>
+
+    <div class="admin-grid" id="adminVideoGrid">
+      <div class="loading-wrap">
+        <div class="spinner"></div>
+        <span style="color:var(--text-dim);font-size:0.875rem;">Loading…</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ============================================
+     LOGIN MODAL
+============================================ -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-icon">🔐</div>
+      <h2 class="modal-title">Admin Login</h2>
+      <p class="modal-sub">Restricted to administrators only</p>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input type="text" class="form-input" id="loginUsername" placeholder="admin"
+             onkeydown="if(event.key==='Enter') doLogin()" />
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" class="form-input" id="loginPassword" placeholder="••••••••"
+             onkeydown="if(event.key==='Enter') doLogin()" />
+    </div>
+
+    <div class="form-error" id="loginError"></div>
+
+    <div style="display:flex;gap:0.75rem;margin-top:1.5rem;">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeLoginModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:2" onclick="doLogin()" id="loginBtn">Sign In →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer"></div>
+
+<!-- Footer -->
+<footer>
+  <p>© 2024 <a href="#">HITL Pvt Ltd</a> — Demo Learning Platform. All rights reserved.</p>
+</footer>
+
+
+<script>
+// ============================================
+// CONFIG — Update with your backend URL
+// ============================================
+const API_BASE = 'http://localhost:5000'; // 🔁 Change to your deployed backend URL
+
+// ============================================
+// STATE
+// ============================================
+let authToken = localStorage.getItem('hitl_token') || null;
+let currentUser = JSON.parse(localStorage.getItem('hitl_user') || 'null');
+
+// ============================================
+// INIT
+// ============================================
+document.addEventListener('DOMContentLoaded', () => {
+  updateAuthUI();
+  if (authToken) {
+    showAdminView();
+  } else {
+    showPublicView();
+  }
+});
+
+// ============================================
+// VIEW NAVIGATION
+// ============================================
+function showPublicView() {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('publicView').classList.add('active');
+  loadPublicVideos();
+}
+
+function showAdminView() {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('adminView').classList.add('active');
+  loadAdminVideos();
+}
+
+// ============================================
+// AUTH UI
+// ============================================
+function updateAuthUI() {
+  const loginBtn = document.getElementById('adminLoginBtn');
+  const logoutBtn = document.getElementById('adminLogoutBtn');
+  const badge = document.getElementById('adminBadge');
+
+  if (authToken) {
+    loginBtn.style.display = 'none';
+    logoutBtn.style.display = 'inline-flex';
+    badge.style.display = 'inline-block';
+  } else {
+    loginBtn.style.display = 'inline-flex';
+    logoutBtn.style.display = 'none';
+    badge.style.display = 'none';
+  }
+}
+
+// ============================================
+// LOGIN MODAL
+// ============================================
+function openLoginModal() {
+  document.getElementById('loginModal').classList.add('open');
+  setTimeout(() => document.getElementById('loginUsername').focus(), 100);
+}
+
+function closeLoginModal() {
+  document.getElementById('loginModal').classList.remove('open');
+  document.getElementById('loginError').classList.remove('show');
+  document.getElementById('loginUsername').value = '';
+  document.getElementById('loginPassword').value = '';
+}
+
+// Close modal on overlay click
+document.getElementById('loginModal').addEventListener('click', function(e) {
+  if (e.target === this) closeLoginModal();
+});
+
+async function doLogin() {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const loginBtn = document.getElementById('loginBtn');
+  const errorEl = document.getElementById('loginError');
+
+  if (!username || !password) {
+    showLoginError('Please enter username and password');
+    return;
+  }
+
+  loginBtn.textContent = 'Signing in…';
+  loginBtn.disabled = true;
+  errorEl.classList.remove('show');
+
+  try {
+    const res = await fetch(`${API_BASE}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+
+    if (data.success) {
+      authToken = data.token;
+      currentUser = data.user;
+      localStorage.setItem('hitl_token', authToken);
+      localStorage.setItem('hitl_user', JSON.stringify(currentUser));
+      closeLoginModal();
+      updateAuthUI();
+      showAdminView();
+      showToast('success', `✅ Welcome back, ${data.user.username}!`);
+    } else {
+      showLoginError(data.message || 'Invalid credentials');
+    }
+  } catch (err) {
+    showLoginError('Cannot connect to server. Is the backend running?');
+  }
+
+  loginBtn.textContent = 'Sign In →';
+  loginBtn.disabled = false;
+}
+
+function showLoginError(msg) {
+  const el = document.getElementById('loginError');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+
+function logout() {
+  authToken = null;
+  currentUser = null;
+  localStorage.removeItem('hitl_token');
+  localStorage.removeItem('hitl_user');
+  updateAuthUI();
+  showPublicView();
+  showToast('info', '👋 Logged out successfully');
+}
+
+// ============================================
+// AUTH HEADERS
+// ============================================
+function authHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${authToken}`
+  };
+}
+
+// ============================================
+// LOAD PUBLIC VIDEOS
+// ============================================
+async function loadPublicVideos() {
+  const grid = document.getElementById('publicVideoGrid');
+  grid.innerHTML = `<div class="loading-wrap"><div class="spinner"></div><span style="color:var(--text-dim);font-size:0.875rem;">Loading videos…</span></div>`;
+
+  try {
+    const res = await fetch(`${API_BASE}/videos`);
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.message);
+
+    const videos = data.videos;
+    document.getElementById('heroVideoCount').textContent = videos.length;
+    document.getElementById('publicVideoCount').textContent = `${videos.length} video${videos.length !== 1 ? 's' : ''}`;
+
+    if (videos.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <div class="empty-title">No videos yet</div>
+          <div class="empty-sub">Admin hasn't uploaded any demo classes yet. Check back soon!</div>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = videos.map((v, i) => `
+      <div class="video-card" style="animation-delay:${i * 0.06}s">
+        <div class="video-player-wrap">
+          <video controls preload="metadata" poster="">
+            <source src="${API_BASE}${v.filepath}" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+        </div>
+        <div class="video-info">
+          <div class="video-title">${escapeHtml(v.title)}</div>
+          <div class="video-meta">
+            <span>📅 ${formatDate(v.created_at)}</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+  } catch (err) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">⚠️</div>
+        <div class="empty-title">Failed to load videos</div>
+        <div class="empty-sub">${err.message}. Make sure the backend server is running.</div>
+      </div>`;
+  }
+}
+
+// ============================================
+// LOAD ADMIN VIDEOS
+// ============================================
+async function loadAdminVideos() {
+  const grid = document.getElementById('adminVideoGrid');
+  grid.innerHTML = `<div class="loading-wrap"><div class="spinner"></div><span style="color:var(--text-dim);font-size:0.875rem;">Loading…</span></div>`;
+
+  try {
+    const res = await fetch(`${API_BASE}/videos`);
+    const data = await res.json();
+
+    if (!data.success) throw new Error(data.message);
+    const videos = data.videos;
+    document.getElementById('adminVideoCount').textContent = `${videos.length} video${videos.length !== 1 ? 's' : ''}`;
+
+    if (videos.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <div class="empty-title">No videos uploaded yet</div>
+          <div class="empty-sub">Use the upload form above to add your first demo class.</div>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = videos.map((v, i) => `
+      <div class="admin-video-card" id="adminCard_${v.id}" style="animation-delay:${i*0.05}s">
+        <div class="video-player-wrap">
+          <video controls preload="metadata">
+            <source src="${API_BASE}${v.filepath}" type="video/mp4">
+          </video>
+        </div>
+        <div class="admin-card-body">
+          <div id="titleDisplay_${v.id}">
+            <div class="admin-card-title">${escapeHtml(v.title)}</div>
+            <div class="admin-card-meta">📅 ${formatDate(v.created_at)}</div>
+            <div class="admin-card-actions">
+              <button class="btn btn-ghost btn-sm" onclick="startEdit(${v.id}, '${escapeAttr(v.title)}')">✏️ Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteVideo(${v.id})">🗑️ Delete</button>
+            </div>
+          </div>
+          <div id="titleEdit_${v.id}" style="display:none">
+            <input type="text" class="edit-title-input" id="editInput_${v.id}" value="${escapeAttr(v.title)}"
+                   onkeydown="if(event.key==='Enter') saveEdit(${v.id}); if(event.key==='Escape') cancelEdit(${v.id})" />
+            <div class="admin-card-actions">
+              <button class="btn btn-success btn-sm" onclick="saveEdit(${v.id})">✅ Save</button>
+              <button class="btn btn-ghost btn-sm" onclick="cancelEdit(${v.id})">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+  } catch (err) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Error: ${err.message}</div></div>`;
+  }
+}
+
+// ============================================
+// FILE SELECT
+// ============================================
+function handleFileSelect(input) {
+  const label = document.getElementById('fileLabel');
+  if (input.files && input.files[0]) {
+    const name = input.files[0].name;
+    label.innerHTML = `🎬 ${name} <input type="file" id="videoFile" accept="video/mp4,video/webm,video/ogg,video/avi,video/quicktime" onchange="handleFileSelect(this)" />`;
+  }
+}
+
+// ============================================
+// UPLOAD VIDEO
+// ============================================
+async function uploadVideo() {
+  if (!authToken) { showToast('error', '❌ Please login first'); return; }
+
+  const title = document.getElementById('uploadTitle').value.trim();
+  const fileInput = document.getElementById('videoFile');
+
+  if (!title) { showToast('error', '⚠️ Please enter a video title'); return; }
+  if (!fileInput.files[0]) { showToast('error', '⚠️ Please select a video file'); return; }
+
+  const formData = new FormData();
+  formData.append('title', title);
+  formData.append('video', fileInput.files[0]);
+
+  // Show progress UI
+  const progressWrap = document.getElementById('uploadProgress');
+  const progressBar = document.getElementById('progressBar');
+  const statusEl = document.getElementById('uploadStatus');
+
+  progressWrap.classList.add('show');
+  statusEl.classList.add('show');
+  statusEl.textContent = '⏳ Uploading…';
+  progressBar.style.width = '0%';
+
+  try {
+    // Use XMLHttpRequest for real upload progress
+    const result = await uploadWithProgress(formData, progressBar, statusEl);
+
+    if (result.success) {
+      showToast('success', '✅ Video uploaded successfully!');
+      document.getElementById('uploadTitle').value = '';
+      document.getElementById('fileLabel').innerHTML = `📁 Choose video file… <input type="file" id="videoFile" accept="video/mp4,video/webm,video/ogg,video/avi,video/quicktime" onchange="handleFileSelect(this)" />`;
+      progressBar.style.width = '100%';
+      statusEl.textContent = '✅ Upload complete!';
+      setTimeout(() => {
+        progressWrap.classList.remove('show');
+        statusEl.classList.remove('show');
+        progressBar.style.width = '0%';
+      }, 2000);
+      loadAdminVideos();
+    } else {
+      throw new Error(result.message);
+    }
+  } catch (err) {
+    statusEl.textContent = `❌ ${err.message}`;
+    showToast('error', `❌ Upload failed: ${err.message}`);
+    setTimeout(() => { progressWrap.classList.remove('show'); statusEl.classList.remove('show'); }, 3000);
+  }
+}
+
+function uploadWithProgress(formData, progressBar, statusEl) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+
+    xhr.upload.addEventListener('progress', (e) => {
+      if (e.lengthComputable) {
+        const pct = Math.round((e.loaded / e.total) * 100);
+        progressBar.style.width = pct + '%';
+        statusEl.textContent = `⏳ Uploading… ${pct}%`;
+      }
+    });
+
+    xhr.addEventListener('load', () => {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        resolve(data);
+      } catch {
+        reject(new Error('Invalid server response'));
+      }
+    });
+
+    xhr.addEventListener('error', () => reject(new Error('Network error')));
+
+    xhr.open('POST', `${API_BASE}/upload`);
+    xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
+    xhr.send(formData);
+  });
+}
+
+// ============================================
+// EDIT VIDEO TITLE
+// ============================================
+function startEdit(id, currentTitle) {
+  document.getElementById(`titleDisplay_${id}`).style.display = 'none';
+  document.getElementById(`titleEdit_${id}`).style.display = 'block';
+  document.getElementById(`editInput_${id}`).focus();
+}
+
+function cancelEdit(id) {
+  document.getElementById(`titleDisplay_${id}`).style.display = 'block';
+  document.getElementById(`titleEdit_${id}`).style.display = 'none';
+}
+
+async function saveEdit(id) {
+  const newTitle = document.getElementById(`editInput_${id}`).value.trim();
+  if (!newTitle) { showToast('error', '⚠️ Title cannot be empty'); return; }
+
+  try {
+    const res = await fetch(`${API_BASE}/videos/${id}`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: JSON.stringify({ title: newTitle })
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      showToast('success', '✅ Title updated!');
+      loadAdminVideos();
+    } else {
+      throw new Error(data.message);
+    }
+  } catch (err) {
+    showToast('error', `❌ ${err.message}`);
+  }
+}
+
+// ============================================
+// DELETE VIDEO
+// ============================================
+async function deleteVideo(id) {
+  if (!confirm('Are you sure you want to delete this video? This cannot be undone.')) return;
+
+  try {
+    const res = await fetch(`${API_BASE}/videos/${id}`, {
+      method: 'DELETE',
+      headers: authHeaders()
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      showToast('success', '🗑️ Video deleted successfully');
+      loadAdminVideos();
+    } else {
+      throw new Error(data.message);
+    }
+  } catch (err) {
+    showToast('error', `❌ ${err.message}`);
+  }
+}
+
+// ============================================
+// TOAST NOTIFICATIONS
+// ============================================
+function showToast(type, message) {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3100);
+}
+
+// ============================================
+// UTILITIES
+// ============================================
+function escapeHtml(str) {
+  const d = document.createElement('div');
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+function escapeAttr(str) {
+  return String(str).replace(/'/g, "&#39;").replace(/"/g, '&quot;');
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return 'Unknown';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+</script>
+
+</body>
+</html>
